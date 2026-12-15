@@ -10,6 +10,7 @@ import { ProductModule } from './product/product.module.js';
 import { CloudinaryModule } from './cloudinary/cloudinary.module.js';
 import { UserModule } from './user/user.module.js';
 import { ChatModule } from './chat/chat.module.js';
+import { TasksModule } from './tasks/tasks.module.js';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { ChatModule } from './chat/chat.module.js';
     ProductModule,
     CloudinaryModule,
     ChatModule,
+    TasksModule,
   ],
   controllers: [AppController],
   providers: [AppService],
