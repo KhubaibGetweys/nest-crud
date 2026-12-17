@@ -11,6 +11,7 @@ import { CloudinaryModule } from './cloudinary/cloudinary.module.js';
 import { UserModule } from './user/user.module.js';
 import { ChatModule } from './chat/chat.module.js';
 import { TasksModule } from './tasks/tasks.module.js';
+import { CsrfModule } from './common/csrf/csrf.module.js';
 
 @Module({
   imports: [
@@ -30,6 +31,7 @@ import { TasksModule } from './tasks/tasks.module.js';
     CloudinaryModule,
     ChatModule,
     TasksModule,
+    CsrfModule,
   ],
   controllers: [AppController],
   providers: [AppService],

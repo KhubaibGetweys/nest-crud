@@ -2,6 +2,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module.js';
+import { buildCorsOptions } from './common/cors/cors.config.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -31,6 +32,11 @@ async function bootstrap() {
         '- HTML tester: `/chat-test`',
         '',
         'Related REST under the **`chat`** tag: inbox, messages, find-or-create conversation.',
+        '',
+        '## CSRF',
+        '',
+        'POST/PUT/PATCH/DELETE requests **without** `Authorization: Bearer` must send',
+        '`X-CSRF-Token` (get one from `GET /csrf/token`). Swagger UI adds it automatically.',
       ].join('\n'),
     )
     .setVersion('1.0')
@@ -68,10 +74,33 @@ async function bootstrap() {
     }
   }
 
+  var csrfToken = null;
+  var UNSAFE = ['POST', 'PUT', 'PATCH', 'DELETE'];
+
   function hookFetch() {
     const originalFetch = window.fetch.bind(window);
+
+    async function getCsrfToken() {
+      if (csrfToken) return csrfToken;
+      const res = await originalFetch('/csrf/token', { credentials: 'same-origin' });
+      csrfToken = (await res.json()).csrfToken;
+      return csrfToken;
+    }
+
     window.fetch = async function (...args) {
+      try {
+        const init = args[1] || {};
+        const method = String(init.method || 'GET').toUpperCase();
+        if (UNSAFE.includes(method)) {
+          const headers = new Headers(init.headers || {});
+          headers.set('X-CSRF-Token', await getCsrfToken());
+          args[1] = Object.assign({}, init, { headers: headers });
+        }
+      } catch (err) {
+        console.warn('[Swagger] Failed to attach CSRF token', err);
+      }
       const response = await originalFetch(...args);
+      if (response.status === 403) csrfToken = null; // refetch on next call
       try {
         const requestUrl =
           typeof args[0] === 'string'
@@ -107,7 +136,7 @@ async function bootstrap() {
 `,
   });
 
-  app.enableCors({ origin: '*' });
+  app.enableCors(buildCorsOptions());
 
   const port = process.env.PORT ?? 3000;
   await app.listen(port);
